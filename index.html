@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>電子書產生器 | 內部行銷工具</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121a33; --muted:#93a4c7; --text:#eaf0ff; --line:#233055;
+      --accent:#8b5cf6; --accent2:#22c55e; --danger:#ef4444; --warn:#f59e0b;
+      --shadow: 0 12px 36px rgba(0,0,0,.35);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:var(--sans); background:radial-gradient(1200px 800px at 10% 0%, #1a1f3f 0%, var(--bg) 55%, #070a14 100%); color:var(--text)}
+    header{position:sticky; top:0; z-index:10; backdrop-filter: blur(10px); background: rgba(11,16,32,.65); border-bottom:1px solid rgba(35,48,85,.6)}
+    .wrap{max-width:1200px; margin:0 auto; padding:18px 16px}
+    .top{display:flex; gap:12px; align-items:center; justify-content:space-between}
+    .brand{display:flex; align-items:center; gap:10px}
+    .logo{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg, var(--accent), #06b6d4); box-shadow:0 10px 24px rgba(139,92,246,.35)}
+    h1{font-size:18px; margin:0}
+    .sub{font-size:12px; color:var(--muted); margin-top:2px}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+    button, .btn{
+      appearance:none; border:1px solid rgba(35,48,85,.9); background:rgba(18,26,51,.9);
+      color:var(--text); padding:10px 12px; border-radius:12px; cursor:pointer;
+      box-shadow:0 10px 24px rgba(0,0,0,.25);
+      display:inline-flex; align-items:center; gap:8px; font-weight:650;
+    }
+    button:hover{border-color: rgba(139,92,246,.9)}
+    button.primary{background:linear-gradient(135deg, rgba(139,92,246,.95), rgba(6,182,212,.85)); border-color:transparent}
+    button.good{background:linear-gradient(135deg, rgba(34,197,94,.95), rgba(16,185,129,.85)); border-color:transparent}
+    button.warn{background:linear-gradient(135deg, rgba(245,158,11,.95), rgba(249,115,22,.85)); border-color:transparent}
+    button.danger{background:linear-gradient(135deg, rgba(239,68,68,.95), rgba(244,63,94,.85)); border-color:transparent}
+    button:disabled{opacity:.45; cursor:not-allowed}
+
+    main{max-width:1200px; margin:0 auto; padding:16px}
+    .grid{display:grid; grid-template-columns: 430px 1fr; gap:14px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .card{background:rgba(18,26,51,.85); border:1px solid rgba(35,48,85,.8); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card h2{margin:0; font-size:14px; letter-spacing:.4px}
+    .card .hd{display:flex; align-items:center; justify-content:space-between; padding:14px 14px 10px; border-bottom:1px solid rgba(35,48,85,.7)}
+    .card .bd{padding:14px}
+
+    label{display:block; font-size:12px; color:var(--muted); margin:0 0 8px}
+    input[type="text"], input[type="url"], textarea, select{
+      width:100%; padding:10px 12px; border-radius:12px; border:1px solid rgba(35,48,85,.9);
+      background:rgba(11,16,32,.75); color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:92px; resize:vertical; line-height:1.55}
+    input:focus, textarea:focus, select:focus{border-color: rgba(139,92,246,.9)}
+
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .row3{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px}
+    .muted{color:var(--muted)}
+    .hint{font-size:12px; color:var(--muted); margin-top:6px}
+
+    .chapters{display:flex; flex-direction:column; gap:10px}
+    .chapter{
+      border:1px dashed rgba(147,164,199,.45); border-radius:14px; padding:12px;
+      background:rgba(11,16,32,.45)
+    }
+    .chapter .c-top{display:flex; gap:10px; align-items:center; justify-content:space-between}
+    .chapter .c-top b{font-size:13px}
+    .chapter .c-actions{display:flex; gap:8px}
+    .chapter .c-actions button{padding:8px 10px; border-radius:10px; font-size:12px}
+
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; border:1px solid rgba(35,48,85,.9); background:rgba(11,16,32,.55); font-size:12px; color:var(--muted)}
+    .pill .dot{width:8px; height:8px; border-radius:999px; background:var(--accent)}
+
+    /* Preview (ebook) */
+    .preview-wrap{display:flex; flex-direction:column; gap:14px}
+    .preview-toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+    .preview-toolbar .left{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .preview-toolbar .right{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+    .ebook{
+      background:#fff; color:#0b1220; border-radius:18px; overflow:hidden;
+      border:1px solid rgba(0,0,0,.08);
+    }
+    .ebook .cover{
+      position:relative; padding:40px 38px 36px;
+      background: linear-gradient(135deg, #0f172a, #4c1d95);
+      color:#fff;
+    }
+    .ebook[data-theme="clean"] .cover{background: linear-gradient(135deg, #0f172a, #0b1220)}
+    .ebook[data-theme="soft"] .cover{background: linear-gradient(135deg, #312e81, #0ea5e9)}
+    .ebook[data-theme="bold"] .cover{background: linear-gradient(135deg, #4c1d95, #ec4899)}
+
+    .cover .cover-grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:18px; align-items:end}
+    @media (max-width: 980px){ .cover .cover-grid{grid-template-columns:1fr} }
+
+    .cover h3{margin:0 0 8px; font-size:34px; letter-spacing:.2px}
+    .cover .meta{font-size:13px; opacity:.9; display:flex; flex-wrap:wrap; gap:10px}
+    .cover .meta span{background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.18); padding:6px 10px; border-radius:999px}
+
+    .cover .img{
+      width:100%; aspect-ratio: 4/3;
+      border-radius:16px;
+      background: rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.18);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+    }
+    .cover .img img{width:100%; height:100%; object-fit:cover}
+    .cover .img .placeholder{font-size:12px; opacity:.9; padding:10px; text-align:center; line-height:1.45}
+
+    .ebook .body{padding:28px 38px; font-size:15px; line-height:1.85}
+    .ebook .body h4{margin:26px 0 10px; font-size:22px; line-height:1.25}
+    .ebook .body h5{margin:18px 0 8px; font-size:16px}
+    .ebook .body p{margin:10px 0}
+    .ebook .body ul{margin:10px 0 10px 18px}
+    .ebook .body blockquote{margin:14px 0; padding:10px 14px; border-left:4px solid #8b5cf6; background:#f6f3ff; border-radius:12px}
+    .ebook .toc{margin:10px 0 16px; padding:14px 14px; border:1px solid #e5e7eb; border-radius:14px; background:#f9fafb}
+    .ebook .toc a{color:#4c1d95; text-decoration:none}
+    .ebook .toc a:hover{text-decoration:underline}
+    .ebook .hr{height:1px; background:#e5e7eb; margin:22px 0}
+
+    .toast{position:fixed; right:16px; bottom:16px; background:rgba(18,26,51,.95); border:1px solid rgba(35,48,85,.9); color:var(--text);
+      padding:12px 12px; border-radius:14px; box-shadow:var(--shadow); display:none; max-width:360px}
+    .toast.show{display:block; animation:pop .18s ease-out}
+    @keyframes pop{from{transform:translateY(10px); opacity:.6} to{transform:translateY(0); opacity:1}}
+
+    /* Print */
+    @media print{
+      header, .left-panel, .preview-toolbar, .toast{display:none !important}
+      body{background:#fff}
+      main{padding:0}
+      .grid{grid-template-columns:1fr}
+      .card{box-shadow:none; border:none}
+      .ebook{border:none}
+      .ebook .cover{border-radius:0}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>電子書產生器</h1>
+          <div class="sub">快速把行銷內容整理成「可預覽、可列印、可匯出」的電子書版型</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btnBuild">生成 / 更新預覽</button>
+        <button class="good" id="btnExportHtml">匯出 HTML（可寄給設計/工程）</button>
+        <button class="warn" id="btnExportMd">匯出 Markdown（可貼到 Google 文件/Notion）</button>
+        <button id="btnPrint">列印 / 存成 PDF</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card left-panel">
+      <div class="hd">
+        <h2>內容輸入</h2>
+        <span class="pill"><span class="dot"></span><span id="statusText">尚未生成</span></span>
+      </div>
+      <div class="bd">
+        <div class="row">
+          <div>
+            <label>電子書標題</label>
+            <input type="text" id="title" placeholder="例：2026 年終檔期｜沙龍通路行銷手冊" />
+          </div>
+          <div>
+            <label>副標（可選）</label>
+            <input type="text" id="subtitle" placeholder="例：產品策略 × 促銷包套 × SOP" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>作者 / 部門</label>
+            <input type="text" id="author" placeholder="例：行銷企劃部" />
+          </div>
+          <div>
+            <label>版本 / 日期</label>
+            <input type="text" id="version" placeholder="例：v1.0｜2025-12-17" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>主題風格</label>
+            <select id="theme">
+              <option value="soft">Soft（清新科技）</option>
+              <option value="clean">Clean（黑白極簡）</option>
+              <option value="bold">Bold（強勢品牌）</option>
+            </select>
+          </div>
+          <div>
+            <label>封面圖片（可上傳）</label>
+            <input type="file" id="coverFile" accept="image/*" />
+            <div class="hint">建議：16:9 或 4:3 圖片。上傳後會顯示在封面右側。</div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px">
+          <label>簡介（放在封面／第一頁）</label>
+          <textarea id="intro" placeholder="例：本手冊用於沙龍通路的年度檔期，包含產品亮點、組合策略、話術與執行 SOP。"></textarea>
+        </div>
+
+        <div style="margin-top:14px">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <label style="margin:0">章節（可新增多個）</label>
+              <div class="hint">每章支援「小標題 + 內文」。內文可用簡單 Markdown（如：- 清單、> 引言）。</div>
+            </div>
+            <button class="good" id="btnAddChapter">＋ 新增章節</button>
+          </div>
+
+          <div class="chapters" id="chapters"></div>
+        </div>
+
+        <div style="margin-top:14px" class="row3">
+          <div>
+            <label>頁尾公司名（可選）</label>
+            <input type="text" id="company" placeholder="例：奇異生技股份有限公司" />
+          </div>
+          <div>
+            <label>聯絡資訊（可選）</label>
+            <input type="text" id="contact" placeholder="例：客服中心｜LINE 官方帳號" />
+          </div>
+          <div>
+            <label>保留欄位（可選）</label>
+            <input type="text" id="extra" placeholder="例：內部文件｜請勿外流" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px">
+          <label>快速模板（可一鍵套用）</label>
+          <div class="row">
+            <button id="tplMarketing">行銷提案模板</button>
+            <button id="tplSop">SOP 手冊模板</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="warn" id="tplProduct">產品訓練模板</button>
+            <button class="danger" id="btnReset">清空全部</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hd">
+        <h2>預覽</h2>
+        <span class="muted" style="font-size:12px">提示：點「列印 / 存成 PDF」可直接輸出 PDF</span>
+      </div>
+      <div class="bd preview-wrap">
+        <div class="preview-toolbar">
+          <div class="left">
+            <span class="pill"><span class="dot" style="background:var(--accent2)"></span>自動產生目錄（TOC）</span>
+            <span class="pill"><span class="dot" style="background:var(--warn)"></span>支援 Markdown 簡易語法</span>
+          </div>
+          <div class="right">
+            <button id="btnCopyMd">複製 Markdown</button>
+            <button id="btnCopyHtml">複製 HTML</button>
+          </div>
+        </div>
+
+        <div class="ebook" id="ebook" data-theme="soft" aria-live="polite">
+          <div class="cover">
+            <div class="cover-grid">
+              <div>
+                <h3 id="pvTitle">（請輸入標題）</h3>
+                <div style="font-size:16px; opacity:.95; margin-bottom:14px" id="pvSubtitle"></div>
+                <div class="meta" id="pvMeta"></div>
+                <div style="margin-top:18px; font-size:14px; opacity:.92; line-height:1.7" id="pvIntro"></div>
+              </div>
+              <div>
+                <div class="img" id="pvCoverImg">
+                  <div class="placeholder">封面圖片區<br/>（可上傳或留白）</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="body" id="pvBody"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (s="") => (s+"")
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'",'&#39;');
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(()=>t.classList.remove('show'), 1600);
+  }
+
+  function slugifyZH(title){
+    // 簡化：保留中英數，空白改 -
+    return (title||"ebook")
+      .trim()
+      .replace(/[\s\u3000]+/g,'-')
+      .replace(/[^\w\u4e00-\u9fff\-]+/g,'')
+      .slice(0,60) || 'ebook';
+  }
+
+  // Markdown-lite to HTML (safe-ish)
+  function mdLite(md){
+    const lines = (md||"").split(/\r?\n/);
+    let html = "";
+    let inUl = false;
+
+    const flushUl = () => { if(inUl){ html += "</ul>"; inUl = false; } };
+
+    for(const raw of lines){
+      const line = raw.trimEnd();
+      const t = line.trim();
+      if(!t){ flushUl(); html += "<p></p>"; continue; }
+
+      // Blockquote
+      if(t.startsWith('>')){
+        flushUl();
+        html += `<blockquote>${escapeHtml(t.replace(/^>\s?/,''))}</blockquote>`;
+        continue;
+      }
+
+      // Heading ### / ## / #
+      const h = t.match(/^(#{1,3})\s+(.*)$/);
+      if(h){
+        flushUl();
+        const lvl = h[1].length + 2; // map to h3-h5
+        html += `<h${lvl}>${escapeHtml(h[2])}</h${lvl}>`;
+        continue;
+      }
+
+      // UL
+      if(/^[-*]\s+/.test(t)){
+        if(!inUl){ html += "<ul>"; inUl = true; }
+        html += `<li>${escapeHtml(t.replace(/^[-*]\s+/,''))}</li>`;
+        continue;
+      }
+
+      // Inline bold **text**
+      flushUl();
+      let p = escapeHtml(t);
+      p = p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      p = p.replace(/`(.+?)`/g, '<span style="font-family:var(--mono); background:#f3f4f6; padding:2px 6px; border-radius:8px">$1</span>');
+      html += `<p>${p}</p>`;
+    }
+
+    flushUl();
+    return html;
+  }
+
+  // ---------- Chapter UI ----------
+  let coverDataUrl = "";
+
+  function chapterItem(index, data){
+    const wrap = document.createElement('div');
+    wrap.className = 'chapter';
+    wrap.dataset.index = String(index);
+
+    wrap.innerHTML = `
+      <div class="c-top">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+          <b>章節 ${index+1}</b>
+          <span class="muted" style="font-size:12px">（可拖曳順序：使用 ↑↓）</span>
+        </div>
+        <div class="c-actions">
+          <button class="warn" data-act="up">↑</button>
+          <button class="warn" data-act="down">↓</button>
+          <button class="danger" data-act="del">刪除</button>
+        </div>
+      </div>
+      <div style="margin-top:10px" class="row">
+        <div>
+          <label>章節標題</label>
+          <input type="text" data-field="cTitle" placeholder="例：產品亮點與主訴求" value="${escapeHtml(data.title||"")}" />
+        </div>
+        <div>
+          <label>章節小標（可選）</label>
+          <input type="text" data-field="cSub" placeholder="例：一句話讓人秒懂" value="${escapeHtml(data.sub||"")}" />
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label>內文（支援簡易 Markdown）</label>
+        <textarea data-field="cBody" placeholder="例：\n- 重點 1\n- 重點 2\n> 注意事項" >${escapeHtml(data.body||"")}</textarea>
+      </div>
+    `;
+
+    wrap.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const act = btn.dataset.act;
+      const idx = Number(wrap.dataset.index);
+      if(act==='del'){ chapters.splice(idx,1); renderChapters(); toast('已刪除章節'); }
+      if(act==='up' && idx>0){ const t=chapters[idx-1]; chapters[idx-1]=chapters[idx]; chapters[idx]=t; renderChapters(); }
+      if(act==='down' && idx<chapters.length-1){ const t=chapters[idx+1]; chapters[idx+1]=chapters[idx]; chapters[idx]=t; renderChapters(); }
+    });
+
+    wrap.addEventListener('input', (e)=>{
+      const el = e.target;
+      if(!(el instanceof HTMLElement)) return;
+      const field = el.getAttribute('data-field');
+      if(!field) return;
+      const idx = Number(wrap.dataset.index);
+      const value = el.value ?? '';
+      if(field==='cTitle') chapters[idx].title = value;
+      if(field==='cSub') chapters[idx].sub = value;
+      if(field==='cBody') chapters[idx].body = value;
+      // soft update preview
+      scheduleBuild();
+    });
+
+    return wrap;
+  }
+
+  const chapters = [];
+
+  function renderChapters(){
+    const host = $('chapters');
+    host.innerHTML = '';
+    chapters.forEach((c, i)=> host.appendChild(chapterItem(i, c)));
+    scheduleBuild();
+  }
+
+  $('btnAddChapter').addEventListener('click', ()=>{
+    chapters.push({ title:'', sub:'', body:'' });
+    renderChapters();
+  });
+
+  // ---------- Build Preview ----------
+  let buildTimer = null;
+  function scheduleBuild(){
+    clearTimeout(buildTimer);
+    buildTimer = setTimeout(()=> buildPreview(), 220);
+  }
+
+  function buildPreview(){
+    const title = $('title').value.trim();
+    const subtitle = $('subtitle').value.trim();
+    const author = $('author').value.trim();
+    const version = $('version').value.trim();
+    const intro = $('intro').value.trim();
+    const company = $('company').value.trim();
+    const contact = $('contact').value.trim();
+    const extra = $('extra').value.trim();
+    const theme = $('theme').value;
+
+    $('ebook').dataset.theme = theme;
+
+    $('pvTitle').textContent = title || '（請輸入標題）';
+    $('pvSubtitle').textContent = subtitle;
+
+    // meta pills
+    const meta = [];
+    if(author) meta.push(author);
+    if(version) meta.push(version);
+    if(company) meta.push(company);
+    if(extra) meta.push(extra);
+    $('pvMeta').innerHTML = meta.map(x=>`<span>${escapeHtml(x)}</span>`).join('');
+
+    $('pvIntro').innerHTML = intro ? mdLite(intro) : '<span style="opacity:.85">（可輸入簡介，用來說清楚這本電子書要解決什麼問題）</span>';
+
+    // cover image
+    const cover = $('pvCoverImg');
+    if(coverDataUrl){
+      cover.innerHTML = `<img alt="cover" src="${coverDataUrl}">`;
+    }else{
+      cover.innerHTML = `<div class="placeholder">封面圖片區<br/>（可上傳或留白）</div>`;
+    }
+
+    // TOC + content
+    const tocItems = chapters
+      .map((c, i)=>({
+        id: `ch-${i+1}`,
+        title: (c.title||`章節 ${i+1}`).trim(),
+        sub: (c.sub||'').trim()
+      }))
+      .filter(x=>x.title);
+
+    let bodyHtml = '';
+    bodyHtml += `<h4>目錄</h4>`;
+    bodyHtml += `<div class="toc">`;
+    if(tocItems.length===0){
+      bodyHtml += `<div class="muted" style="color:#6b7280">尚未新增章節。請在左側「新增章節」。</div>`;
+    }else{
+      bodyHtml += `<ol style="margin:0; padding-left:18px">`;
+      tocItems.forEach((t)=>{
+        bodyHtml += `<li style="margin:6px 0"><a href="#${t.id}">${escapeHtml(t.title)}</a>${t.sub?`<span style="color:#6b7280"> — ${escapeHtml(t.sub)}</span>`:''}</li>`;
+      });
+      bodyHtml += `</ol>`;
+    }
+    bodyHtml += `</div>`;
+    bodyHtml += `<div class="hr"></div>`;
+
+    chapters.forEach((c, i)=>{
+      const id = `ch-${i+1}`;
+      const t = (c.title||`章節 ${i+1}`).trim();
+      const s = (c.sub||'').trim();
+      bodyHtml += `<h4 id="${id}">${escapeHtml(t)}</h4>`;
+      if(s) bodyHtml += `<div style="color:#6b7280; margin-bottom:6px">${escapeHtml(s)}</div>`;
+      bodyHtml += mdLite(c.body||'');
+      bodyHtml += `<div class="hr"></div>`;
+    });
+
+    // footer
+    if(company || contact){
+      bodyHtml += `<div style="font-size:12px; color:#6b7280">`;
+      bodyHtml += `${company?`<b>${escapeHtml(company)}</b>`:''}`;
+      bodyHtml += `${company && contact ? '｜' : ''}`;
+      bodyHtml += `${contact?escapeHtml(contact):''}`;
+      bodyHtml += `</div>`;
+    }
+
+    $('pvBody').innerHTML = bodyHtml;
+
+    $('statusText').textContent = '已更新預覽';
+  }
+
+  $('btnBuild').addEventListener('click', ()=>{ buildPreview(); toast('預覽已更新'); });
+
+  // ---------- Cover Upload ----------
+  $('coverFile').addEventListener('change', async (e)=>{
+    const file = e.target.files?.[0];
+    if(!file){ coverDataUrl = ''; buildPreview(); return; }
+    if(file.size > 6*1024*1024){ toast('圖片太大（建議 < 6MB）'); e.target.value=''; return; }
+    coverDataUrl = await fileToDataUrl(file);
+    buildPreview();
+    toast('封面圖片已套用');
+  });
+
+  function fileToDataUrl(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result||''));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------- Exports ----------
+  function buildHtmlExport(){
+    // 取當前預覽的電子書 HTML，包成可獨立開啟的檔案
+    const theme = $('theme').value;
+    const title = $('title').value.trim() || '電子書';
+    const filename = `${slugifyZH(title)}.html`;
+
+    const ebookOuter = $('ebook').outerHTML;
+
+    const css = `
+      body{margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; background:#f3f4f6;}
+      .page{max-width:960px; margin:0 auto; padding:22px;}
+      .ebook{background:#fff; border-radius:18px; overflow:hidden; border:1px solid rgba(0,0,0,.08)}
+      .ebook .cover{position:relative; padding:40px 38px 36px; color:#fff;}
+      .ebook[data-theme="clean"] .cover{background: linear-gradient(135deg, #0f172a, #0b1220)}
+      .ebook[data-theme="soft"] .cover{background: linear-gradient(135deg, #312e81, #0ea5e9)}
+      .ebook[data-theme="bold"] .cover{background: linear-gradient(135deg, #4c1d95, #ec4899)}
+      .cover .cover-grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:18px; align-items:end}
+      @media (max-width: 900px){ .cover .cover-grid{grid-template-columns:1fr} }
+      .cover h3{margin:0 0 8px; font-size:34px; letter-spacing:.2px}
+      .cover .meta{font-size:13px; opacity:.9; display:flex; flex-wrap:wrap; gap:10px}
+      .cover .meta span{background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.18); padding:6px 10px; border-radius:999px}
+      .cover .img{width:100%; aspect-ratio: 4/3; border-radius:16px; background: rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; overflow:hidden}
+      .cover .img img{width:100%; height:100%; object-fit:cover}
+      .ebook .body{padding:28px 38px; font-size:15px; line-height:1.85; color:#0b1220}
+      .ebook .body h4{margin:26px 0 10px; font-size:22px; line-height:1.25}
+      .ebook .body h5{margin:18px 0 8px; font-size:16px}
+      .ebook .body p{margin:10px 0}
+      .ebook .body ul{margin:10px 0 10px 18px}
+      .ebook .body blockquote{margin:14px 0; padding:10px 14px; border-left:4px solid #8b5cf6; background:#f6f3ff; border-radius:12px}
+      .ebook .toc{margin:10px 0 16px; padding:14px 14px; border:1px solid #e5e7eb; border-radius:14px; background:#f9fafb}
+      .ebook .toc a{color:#4c1d95; text-decoration:none}
+      .ebook .toc a:hover{text-decoration:underline}
+      .ebook .hr{height:1px; background:#e5e7eb; margin:22px 0}
+      @media print{ body{background:#fff} .page{padding:0} .ebook{border:none} }
+    `;
+
+    const html = `<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(title)}</title>
+  <style>${css}</style>
+</head>
+<body>
+  <div class="page">
+    ${ebookOuter}
+  </div>
+</body>
+</html>`;
+
+    return { filename, html };
+  }
+
+  function downloadText(filename, text, type='text/plain'){ 
+    const blob = new Blob([text], {type});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 800);
+  }
+
+  function buildMarkdownExport(){
+    const title = $('title').value.trim() || '電子書';
+    const subtitle = $('subtitle').value.trim();
+    const author = $('author').value.trim();
+    const version = $('version').value.trim();
+    const intro = $('intro').value.trim();
+    const company = $('company').value.trim();
+    const contact = $('contact').value.trim();
+    const extra = $('extra').value.trim();
+
+    let md = '';
+    md += `# ${title}\n`;
+    if(subtitle) md += `> ${subtitle}\n`;
+    md += `\n`;
+    const meta = [];
+    if(author) meta.push(`作者/部門：${author}`);
+    if(version) meta.push(`版本/日期：${version}`);
+    if(company) meta.push(`公司：${company}`);
+    if(extra) meta.push(`備註：${extra}`);
+    if(meta.length) md += meta.map(x=>`- ${x}`).join('\n') + `\n\n`;
+
+    if(intro) md += `## 簡介\n${intro}\n\n`;
+
+    md += `## 目錄\n`;
+    chapters.forEach((c,i)=>{
+      const t = (c.title||`章節 ${i+1}`).trim();
+      const s = (c.sub||'').trim();
+      md += `- ${i+1}. ${t}${s?` — ${s}`:''}\n`;
+    });
+    md += `\n`;
+
+    chapters.forEach((c,i)=>{
+      const t = (c.title||`章節 ${i+1}`).trim();
+      const s = (c.sub||'').trim();
+      md += `## ${i+1}. ${t}\n`;
+      if(s) md += `> ${s}\n`;
+      md += `\n${c.body||''}\n\n---\n\n`;
+    });
+
+    if(company || contact){
+      md += `\n**${company||''}**${company && contact ? '｜' : ''}${contact||''}\n`;
+    }
+
+    return { filename: `${slugifyZH(title)}.md`, md };
+  }
+
+  $('btnExportHtml').addEventListener('click', ()=>{
+    buildPreview();
+    const {filename, html} = buildHtmlExport();
+    downloadText(filename, html, 'text/html');
+    toast('已匯出 HTML');
+  });
+
+  $('btnExportMd').addEventListener('click', ()=>{
+    const {filename, md} = buildMarkdownExport();
+    downloadText(filename, md, 'text/markdown');
+    toast('已匯出 Markdown');
+  });
+
+  $('btnPrint').addEventListener('click', ()=>{
+    buildPreview();
+    window.print();
+  });
+
+  async function copyToClipboard(text){
+    try{
+      await navigator.clipboard.writeText(text);
+      toast('已複製到剪貼簿');
+    }catch{
+      toast('複製失敗：請改用匯出檔案');
+    }
+  }
+
+  $('btnCopyMd').addEventListener('click', ()=>{
+    const {md} = buildMarkdownExport();
+    copyToClipboard(md);
+  });
+
+  $('btnCopyHtml').addEventListener('click', ()=>{
+    buildPreview();
+    const {html} = buildHtmlExport();
+    copyToClipboard(html);
+  });
+
+  // ---------- Templates ----------
+  function setBaseMeta({title, subtitle, author, version, intro, company, contact, extra, theme}){
+    $('title').value = title ?? '';
+    $('subtitle').value = subtitle ?? '';
+    $('author').value = author ?? '';
+    $('version').value = version ?? '';
+    $('intro').value = intro ?? '';
+    $('company').value = company ?? '';
+    $('contact').value = contact ?? '';
+    $('extra').value = extra ?? '';
+    $('theme').value = theme ?? 'soft';
+  }
+
+  $('tplMarketing').addEventListener('click', ()=>{
+    setBaseMeta({
+      title: '年度檔期行銷提案｜電子書版',
+      subtitle: '策略 × 促銷 × 渠道話術 × 執行排程',
+      author: '行銷企劃部',
+      version: 'v1.0｜' + new Date().toISOString().slice(0,10),
+      intro: '本提案用於年度檔期的跨部門對齊，確保「主訴求一致、渠道節奏一致、執行資源可追溯」。\n\n> 建議：先把內容填到 70%，再用版本控管迭代。',
+      company: '',
+      contact: '',
+      extra: '內部文件｜請勿外流',
+      theme: 'soft'
+    });
+    chapters.length = 0;
+    chapters.push(
+      { title: '市場洞察與目標', sub: '我們要打誰、用什麼理由贏', body: '- 目標客群：\n- 核心痛點：\n- 本檔期 KPI：\n- 核心訊息（One Message）：' },
+      { title: '產品組合與價值包', sub: '怎麼賣得更快、更高', body: '- 主推組合：\n- 加購策略：\n- 贈品機制：\n> 風險提醒：避免使用不合規的宣稱詞句。' },
+      { title: '渠道策略（B2B / B2C）', sub: '渠道不同，話術不同', body: '### B2B（沙龍）\n- 溝通節點：\n- 教育訓練：\n- 訂貨激勵：\n\n### B2C（官網/社群）\n- 內容節奏：\n- 轉換頁面：\n- 再行銷：' },
+      { title: '素材需求清單', sub: '設計、影片、文案一次對齊', body: '- KV：\n- 商品主圖：\n- 版位尺寸：\n- 文案版本：A/B\n- 上線時間表：' },
+      { title: '執行排程與責任分工', sub: '誰做、何時交付、怎麼驗收', body: '- 里程碑：\n- Owner：\n- 風險與備案：\n- 驗收指標：' },
+    );
+    coverDataUrl = '';
+    $('coverFile').value = '';
+    renderChapters();
+    toast('已套用：行銷提案模板');
+  });
+
+  $('tplSop').addEventListener('click', ()=>{
+    setBaseMeta({
+      title: '內部 SOP 手冊｜電子書版',
+      subtitle: '流程一致、責任清楚、可追溯',
+      author: '營運 / 行銷 / 客服',
+      version: 'v1.0｜' + new Date().toISOString().slice(0,10),
+      intro: '本手冊目的：降低溝通成本、提高交付一致性，並讓新人 30 分鐘內進入狀況。',
+      extra: '內控文件｜請依最新版執行',
+      theme: 'clean'
+    });
+    chapters.length = 0;
+    chapters.push(
+      { title: 'SOP 概覽', sub: '範圍、角色、輸入/輸出', body: '- 適用範圍：\n- 角色與責任：\n- 輸入（Input）：\n- 產出（Output）：' },
+      { title: '標準流程', sub: '一步一步走，別靠記憶', body: '### Step 1\n- 做什麼：\n- 交付物：\n- 驗收：\n\n### Step 2\n- 做什麼：\n- 交付物：\n- 驗收：' },
+      { title: '異常處理與升級機制', sub: '遇到卡關，怎麼升級', body: '- 常見問題：\n- 升級條件：\n- 主管/法務/客服介入點：\n> 原則：先止血、再復盤、最後把 SOP 更新到新版。' },
+      { title: '檢核表（Checklist）', sub: '交付前必勾項', body: '- 內容正確性\n- 版型一致性\n- 合規用語\n- 檔案命名\n- 上線/交付確認' },
+    );
+    coverDataUrl = '';
+    $('coverFile').value = '';
+    renderChapters();
+    toast('已套用：SOP 手冊模板');
+  });
+
+  $('tplProduct').addEventListener('click', ()=>{
+    setBaseMeta({
+      title: '產品訓練手冊｜電子書版',
+      subtitle: '賣點 × 話術 × FAQ × 注意事項',
+      author: '教育訓練 / 行銷',
+      version: 'v1.0｜' + new Date().toISOString().slice(0,10),
+      intro: '把產品講清楚，是最省廣告費的成長策略。此手冊用於「話術一致」與「溝通效率」的最小可行版本（MVP）。',
+      extra: '內部/合作夥伴教育用',
+      theme: 'bold'
+    });
+    chapters.length = 0;
+    chapters.push(
+      { title: '產品定位與目標客群', sub: '這不是給所有人', body: '- 目標客群：\n- 典型情境：\n- 主要痛點：\n- 我們的解法：' },
+      { title: '三大賣點', sub: '最短句、最強記憶點', body: '1) **賣點一**：\n- 證據：\n\n2) **賣點二**：\n- 證據：\n\n3) **賣點三**：\n- 證據：' },
+      { title: '標準話術（B2B / B2C）', sub: '同產品，不同說法', body: '### B2B（沙龍）\n- 開場：\n- 診斷：\n- 推薦：\n- 收尾：\n\n### B2C（官網/社群）\n- 30 字版：\n- 60 字版：\n- 120 字版：' },
+      { title: 'FAQ 與注意事項', sub: '客人一定會問的', body: '- Q1：\n- Q2：\n- Q3：\n\n> 注意：宣稱用語請依最新合規規範調整。' },
+    );
+    coverDataUrl = '';
+    $('coverFile').value = '';
+    renderChapters();
+    toast('已套用：產品訓練模板');
+  });
+
+  $('btnReset').addEventListener('click', ()=>{
+    if(!confirm('確定要清空全部內容？')) return;
+    ['title','subtitle','author','version','intro','company','contact','extra'].forEach(id=>$(id).value='');
+    $('theme').value = 'soft';
+    coverDataUrl = '';
+    $('coverFile').value = '';
+    chapters.length = 0;
+    renderChapters();
+    toast('已清空');
+  });
+
+  // ---------- Init ----------
+  // 預設先給一章，降低空白焦慮
+  chapters.push({ title:'', sub:'', body:'' });
+  renderChapters();
+  buildPreview();
+</script>
+</body>
+</html>
